@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Dass approvals</title>
+<style>
+  :root { --ink:#13233f; --soft:#5b6880; --line:#d5dce6; --bg:#f4f7fa; --card:#fff; --teal:#00756c; --teal-soft:#e2f2f0; --amber:#8a5200; --amber-soft:#fdf0d9; --red:#b3261e; --red-soft:#fbe9e7; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, "Noto Sans Devanagari", sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:16px 16px 64px; }
+  header { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+  header div { flex:1; min-width:0; }
+  h1 { font-size:22px; line-height:1.2; margin:0; }
+  h2 { font-size:16px; margin:28px 0 10px; }
+  header p, .meta { margin:0; color:var(--soft); font-size:14px; }
+  button, select, textarea { font:inherit; color:inherit; }
+  button { min-height:44px; padding:8px 16px; border:1px solid var(--line); border-radius:10px; background:var(--card); font-weight:600; cursor:pointer; }
+  button.main { background:var(--teal); border-color:var(--teal); color:#fff; }
+  button.recording { background:var(--red); border-color:var(--red); color:#fff; font-variant-numeric:tabular-nums; }
+  button:disabled { opacity:.5; cursor:default; }
+  :focus-visible { outline:3px solid #6bb8b1; outline-offset:2px; }
+  select, textarea { width:100%; border:1px solid #8a97ab; border-radius:10px; padding:10px 12px; background:#fff; }
+  select { min-height:44px; }
+  textarea { min-height:84px; resize:vertical; }
+  label { display:block; font-weight:600; font-size:14px; margin:12px 0 4px; }
+  audio { width:100%; height:44px; margin-top:8px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; margin-bottom:10px; }
+  .card.pad, .inside { padding:16px; }
+  .inside { padding-top:0; }
+  summary { padding:14px 16px; cursor:pointer; list-style:none; border-radius:14px; }
+  summary::-webkit-details-marker { display:none; }
+  .task { display:block; font-weight:600; overflow-wrap:anywhere; }
+  .status { display:inline-block; font-size:13px; font-weight:600; padding:2px 10px; border-radius:99px; margin-bottom:6px; background:#e9edf3; }
+  .status.waiting { background:var(--amber-soft); color:var(--amber); }
+  .status.approved { background:var(--teal-soft); color:var(--teal); }
+  .status.back { background:var(--red-soft); color:var(--red); }
+  .note { border-top:1px solid var(--line); padding:12px 0; overflow-wrap:anywhere; }
+  .note p { margin:4px 0 0; white-space:pre-wrap; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  #message { padding:10px 14px; border-radius:10px; margin-bottom:12px; background:var(--teal-soft); }
+  #message.bad { background:var(--red-soft); color:var(--red); }
+  #message:empty { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Approvals</h1><p id="who"></p></div>
+    <button id="refresh" type="button">Refresh</button>
+    <button id="new" type="button" class="main" hidden>New request</button>
+  </header>
+  <div id="message" role="status" aria-live="polite"></div>
+  <section id="form" class="card pad" hidden></section>
+  <div id="lists"></div>
+</main>
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbxYKwBy7ThediU5uqOPrOKW4cHX6aJg9KTKz3RTXLD_D-UA7DzZg0k6MUv6Db8C-2bICw/exec";
+const MAX_SECONDS = 120;
+const LABELS = { approve: "Approve", sendback: "Send back", resend: "Ask again", done: "Mark done", note: "Send note only" };
+const STATUS_CLASS = { "Waiting for approval": "waiting", "Approved": "approved", "Sent back": "back" };
+
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.hash.slice(1));
+let openId = params.get("r");
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+function say(text, bad) {
+  $("message").textContent = text;
+  $("message").className = bad ? "bad" : "";
+}
+
+async function api(fn, data = {}) {
+  const res = await fetch(API_URL, { method: "POST", body: JSON.stringify({ k: params.get("k"), fn, ...data }) });
+  const reply = await res.json();
+  if (reply.error) throw new Error(reply.error);
+  return reply.data;
+}
+
+// Runs one server call at a time, so a double tap can't send twice.
+async function busy(text, work) {
+  const buttons = [...document.querySelectorAll("button:not(:disabled)")];
+  buttons.forEach(b => b.disabled = true);
+  say(text);
+  try {
+    await work();
+  } catch (err) {
+    say(err instanceof TypeError || err instanceof SyntaxError ? "Could not reach the server. Check your internet and try again." : err.message, true);
+  } finally {
+    buttons.forEach(b => b.disabled = false);
+  }
+}
+
+async function load() {
+  const { me, people, requests } = await api("home");
+  $("who").textContent = "Signed in as " + me;
+  $("new").hidden = false;
+  drawForm(me, people);
+  const mine = requests.filter(r => r.can.some(a => a !== "note"));
+  const rest = requests.filter(r => !mine.includes(r));
+  $("lists").replaceChildren(
+    el("h2", {}, "Needs you (" + mine.length + ")"),
+    ...(mine.length ? mine.map(drawRequest) : [el("p", { className: "meta" }, "Nothing is waiting for you.")]),
+    ...(rest.length ? [el("h2", {}, "Other requests"), ...rest.map(drawRequest)] : []),
+  );
+  say("");
+}
+
+function drawForm(me, people) {
+  const pick = (id, list, chosen) => el("select", { id }, ...list.map(p => el("option", { value: p.name, selected: p.name === chosen }, p.name)));
+  const approver = pick("approver", people.filter(p => p.canApprove && p.name !== me));
+  const next = pick("next", people, me);
+  const box = composer("What needs approval?");
+  const send = el("button", { type: "button", className: "main" }, "Send for approval");
+  send.onclick = () => busy("Sending…", async () => {
+    finish(await api("create", { approver: approver.value, next: next.value, ...await box.read() }), "Sent for approval.");
+  });
+  $("form").replaceChildren(
+    box.node,
+    el("label", { htmlFor: "approver" }, "Who approves it?"), approver,
+    el("label", { htmlFor: "next" }, "Who does the next step after approval?"), next,
+    el("div", { className: "row" }, send),
+  );
+}
+
+async function finish(result, text) {
+  $("form").hidden = true;
+  openId = result.id;
+  await load();
+  say(result.warning || text, Boolean(result.warning));
+}
+
+function drawRequest(r) {
+  const box = composer("Reply (type or record)");
+  const buttons = r.can.map(action => {
+    const button = el("button", { type: "button", className: action === "note" || action === "sendback" ? "" : "main" }, LABELS[action]);
+    button.onclick = () => busy("Sending…", async () => {
+      await finish(await api("act", { id: r.id, action, ...await box.read() }), "Saved.");
+    });
+    return button;
+  });
+  return el("details", { className: "card", open: r.id === openId },
+    el("summary", {},
+      el("span", { className: "status " + (STATUS_CLASS[r.status] || "") }, r.status),
+      el("span", { className: "task" }, r.task),
+      el("span", { className: "meta" }, r.id + " · " + r.by + " asked " + r.approver + " · next: " + r.next)),
+    el("div", { className: "inside" }, ...r.notes.map(n => drawNote(r, n)), box.node, el("div", { className: "row" }, ...buttons)));
+}
+
+function drawNote(r, n) {
+  const when = new Date(n.when).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  const node = el("div", { className: "note" }, el("span", { className: "meta" }, n.who + " · " + n.action + " · " + when));
+  if (n.text) node.append(el("p", {}, n.text));
+  if (!n.audioId) return node;
+  const play = el("button", { type: "button" }, "▶ Play voice note");
+  play.onclick = () => busy("Loading voice note…", async () => {
+    const player = el("audio", { controls: true, src: "data:audio/wav;base64," + await api("audio", { id: r.id, audioId: n.audioId }) });
+    play.replaceWith(player);
+    say("");
+    player.play().catch(() => {}); // some phones need a second tap on the player
+  });
+  node.append(el("div", { className: "row" }, play),
+    el("p", {}, n.transcript ? "Transcript: " + n.transcript : "No transcript for this note."));
+  return node;
+}
+
+let boxes = 0;
+function composer(title) {
+  const id = "text" + ++boxes;
+  const text = el("textarea", { id, maxLength: 2000 });
+  const record = el("button", { type: "button" }, "● Record voice note");
+  const preview = el("div");
+  let wav = null, recorder = null, stopping = null;
+
+  const clear = () => { wav = null; preview.replaceChildren(); record.textContent = "● Record voice note"; };
+
+  async function start() {
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      return say("The microphone is blocked. Allow it for this page in your browser settings, or type your message.", true);
+    }
+    clear();
+    const parts = [];
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = e => parts.push(e.data);
+    let seconds = 0;
+    const show = () => record.textContent = "■ Stop " + Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+    const timer = setInterval(() => { seconds++; show(); if (seconds >= MAX_SECONDS) stop(); }, 1000);
+    stopping = new Promise(done => {
+      recorder.onstop = async () => {
+        clearInterval(timer);
+        stream.getTracks().forEach(t => t.stop());
+        recorder = null;
+        record.classList.remove("recording");
+        record.textContent = "● Record again";
+        try {
+          wav = await toWav(new Blob(parts));
+          const remove = el("button", { type: "button", onclick: clear }, "Remove voice note");
+          preview.replaceChildren(el("audio", { controls: true, src: wav }), el("div", { className: "row" }, remove));
+        } catch {
+          clear();
+          say("That recording didn't work. Please try again.", true);
+        }
+        done();
+      };
+    });
+    recorder.start();
+    record.classList.add("recording");
+    show();
+  }
+  const stop = () => { if (recorder?.state === "recording") recorder.stop(); };
+  record.onclick = () => recorder ? stop() : start();
+
+  return {
+    node: el("div", {}, el("label", { htmlFor: id }, title), text, el("div", { className: "row" }, record), preview),
+    // sending while still recording stops the recording first and includes it
+    async read() {
+      stop();
+      await stopping;
+      return { text: text.value, audio: wav ? wav.split(",")[1] : "" };
+    },
+  };
+}
+
+// 16 kHz mono WAV plays on every phone and is accepted for transcripts.
+async function toWav(blob) {
+  const context = new AudioContext();
+  const sound = await context.decodeAudioData(await blob.arrayBuffer());
+  context.close();
+  const offline = new OfflineAudioContext(1, Math.ceil(sound.duration * 16000), 16000);
+  const source = offline.createBufferSource();
+  source.buffer = sound;
+  source.connect(offline.destination);
+  source.start();
+  const samples = (await offline.startRendering()).getChannelData(0);
+  const view = new DataView(new ArrayBuffer(44 + samples.length * 2));
+  const word = (at, s) => [...s].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
+  word(0, "RIFF"); view.setUint32(4, 36 + samples.length * 2, true); word(8, "WAVEfmt ");
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, 16000, true); view.setUint32(28, 32000, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  word(36, "data"); view.setUint32(40, samples.length * 2, true);
+  samples.forEach((s, i) => view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 32767, true));
+  return new Promise((done, fail) => {
+    const reader = new FileReader();
+    reader.onload = () => done(reader.result);
+    reader.onerror = fail;
+    reader.readAsDataURL(new Blob([view], { type: "audio/wav" }));
+  });
+}
+
+$("refresh").onclick = () => busy("Loading…", load);
+$("new").onclick = () => { $("form").hidden = !$("form").hidden; if (!$("form").hidden) $("form").querySelector("textarea").focus(); };
+
+if (!params.get("k")) say("Open this page from your private link in the email.", true);
+else busy("Loading…", load);
+</script>
+</body>
+</html>
