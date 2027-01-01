@@ -5,66 +5,93 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<title>Dass approvals</title>
+<title>Dass portal</title>
 <style>
-  :root { --ink:#13233f; --soft:#5b6880; --line:#d5dce6; --bg:#f4f7fa; --card:#fff; --teal:#00756c; --teal-soft:#e2f2f0; --amber:#8a5200; --amber-soft:#fdf0d9; --red:#b3261e; --red-soft:#fbe9e7; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, "Noto Sans Devanagari", sans-serif; }
-  main { max-width:640px; margin:0 auto; padding:16px 16px 64px; }
-  header { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
-  header div { flex:1; min-width:0; }
-  h1 { font-size:22px; line-height:1.2; margin:0; }
-  h2 { font-size:16px; margin:28px 0 10px; }
-  header p, .meta { margin:0; color:var(--soft); font-size:14px; }
-  button, select, textarea { font:inherit; color:inherit; }
-  button { min-height:44px; padding:8px 16px; border:1px solid var(--line); border-radius:10px; background:var(--card); font-weight:600; cursor:pointer; }
-  button.main { background:var(--teal); border-color:var(--teal); color:#fff; }
-  button.recording { background:var(--red); border-color:var(--red); color:#fff; font-variant-numeric:tabular-nums; }
+  :root { --ink:#191919; --soft:#5f5f5c; --line:#e3e2de; --strong:#b9b8b3; --page:#f6f5f2; --card:#fff; --tint:#f1f0ec; --amber:#7a4b00; --amber-bg:#fbeecb; --green:#245c18; --green-bg:#e4f2dc; --red:#a32424; --red-bg:#fbe6e4; --dot:#c93636; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--page); color:var(--ink); font:15px/1.5 system-ui, "Noto Sans Devanagari", sans-serif; }
+  .portal { max-width:1040px; margin:24px auto; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  header { display:flex; align-items:center; gap:12px; padding:12px 16px; border-bottom:1px solid var(--line); }
+  h1 { flex:1; margin:0; font-size:18px; font-weight:600; white-space:nowrap; }
+  h2 { flex:1; margin:0; font-size:15px; font-weight:600; }
+  p { margin:0; }
+  .soft { color:var(--soft); font-size:14px; }
+  button, select, textarea, input { font:inherit; color:inherit; }
+  button { min-height:44px; padding:8px 14px; background:var(--card); border:1px solid var(--strong); border-radius:8px; cursor:pointer; }
+  button:hover { background:var(--tint); }
   button:disabled { opacity:.5; cursor:default; }
-  :focus-visible { outline:3px solid #6bb8b1; outline-offset:2px; }
-  select, textarea { width:100%; border:1px solid #8a97ab; border-radius:10px; padding:10px 12px; background:#fff; }
-  select { min-height:44px; }
-  textarea { min-height:84px; resize:vertical; }
-  label { display:block; font-weight:600; font-size:14px; margin:12px 0 4px; }
-  audio { width:100%; height:44px; margin-top:8px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; margin-bottom:10px; }
-  .card.pad, .inside { padding:16px; }
-  .inside { padding-top:0; }
-  summary { padding:14px 16px; cursor:pointer; list-style:none; border-radius:14px; }
-  summary::-webkit-details-marker { display:none; }
-  .task { display:block; font-weight:600; overflow-wrap:anywhere; }
-  .status { display:inline-block; font-size:13px; font-weight:600; padding:2px 10px; border-radius:99px; margin-bottom:6px; background:#e9edf3; }
-  .status.waiting { background:var(--amber-soft); color:var(--amber); }
-  .status.approved { background:var(--teal-soft); color:var(--teal); }
-  .status.back { background:var(--red-soft); color:var(--red); }
-  .note { border-top:1px solid var(--line); padding:12px 0; overflow-wrap:anywhere; }
-  .note p { margin:4px 0 0; white-space:pre-wrap; }
-  .row { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
-  #message { padding:10px 14px; border-radius:10px; margin-bottom:12px; background:var(--teal-soft); }
-  #message.bad { background:var(--red-soft); color:var(--red); }
+  button.icon { width:44px; padding:0; display:inline-grid; place-items:center; position:relative; flex:none; }
+  button.main { font-weight:600; border-color:var(--ink); }
+  button.recording { background:var(--dot); border-color:var(--dot); color:#fff; width:auto; padding:0 14px; font-variant-numeric:tabular-nums; }
+  button.link { min-height:32px; padding:0; border:0; background:none; text-decoration:underline; color:var(--soft); }
+  :focus-visible { outline:3px solid #7fa8d9; outline-offset:2px; }
+  svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  #badge { position:absolute; top:-6px; right:-6px; min-width:20px; height:20px; padding:0 5px; border-radius:10px; background:var(--dot); color:#fff; font-size:12px; line-height:20px; }
+  #message { padding:10px 16px; background:var(--tint); border-bottom:1px solid var(--line); }
+  #message.bad { background:var(--red-bg); color:var(--red); }
   #message:empty { display:none; }
+  .cols { display:flex; }
+  #main { flex:1 1 60%; min-width:0; padding:16px; }
+  #chat { flex:1 1 40%; min-width:0; padding:16px; background:#faf9f7; border-left:1px solid var(--line); }
+  .tiles { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; margin-bottom:20px; }
+  .tile { background:var(--tint); border-radius:8px; padding:10px 12px; color:var(--soft); font-size:14px; }
+  .tile b { display:block; color:var(--ink); font-size:24px; font-weight:600; line-height:1.3; }
+  .bar { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .job { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; width:100%; padding:12px 8px; text-align:left; border:0; border-top:1px solid var(--line); border-radius:0; }
+  .job span { min-width:0; overflow-wrap:anywhere; }
+  .job .soft { display:block; }
+  .job.open { background:var(--tint); }
+  .tag { flex:none; font-size:13px; padding:2px 8px; border-radius:6px; background:var(--tint); }
+  .tag.wait { background:var(--amber-bg); color:var(--amber); }
+  .tag.work { background:var(--green-bg); color:var(--green); }
+  .tag.late { background:var(--red-bg); color:var(--red); }
+  .msg { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:8px; overflow-wrap:anywhere; }
+  .msg p + p { white-space:pre-wrap; }
+  .event { color:var(--soft); font-size:13px; text-align:center; margin:10px 0; }
+  label { display:block; font-size:14px; font-weight:600; margin:12px 0 4px; }
+  select, textarea, input { width:100%; min-height:44px; padding:9px 12px; background:#fff; border:1px solid #8b8a85; border-radius:8px; }
+  select, textarea, input { font-weight:400; }
+  textarea { min-height:72px; resize:vertical; display:block; }
+  audio { width:100%; height:44px; margin-top:8px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  details { margin-top:16px; border-top:1px solid var(--line); padding-top:8px; }
+  summary { cursor:pointer; font-weight:600; min-height:32px; }
+  form { border:1px solid var(--line); border-radius:12px; padding:4px 16px 16px; margin-bottom:16px; }
+  @media (max-width:760px) {
+    .portal { margin:0; border:0; border-radius:0; min-height:100vh; }
+    #chat { border-left:0; flex-basis:100%; }
+    .chat-open #main { display:none; }
+  }
 </style>
 </head>
 <body>
-<main>
+<div class="portal">
   <header>
-    <div><h1>Approvals</h1><p id="who"></p></div>
-    <button id="refresh" type="button">Refresh</button>
-    <button id="new" type="button" class="main" hidden>New request</button>
+    <h1>Dass portal</h1>
+    <span class="soft" id="who"></span>
+    <button id="refresh" type="button" class="icon" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+    <button id="toggle" type="button" class="icon" aria-controls="chat" aria-expanded="false" title="Messages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l1.6-3.2A8 8 0 1 1 21 12z"/></svg><span id="badge" aria-hidden="true" hidden></span></button>
   </header>
   <div id="message" role="status" aria-live="polite"></div>
-  <section id="form" class="card pad" hidden></section>
-  <div id="lists"></div>
-</main>
+  <div class="cols">
+    <main id="main"></main>
+    <aside id="chat" aria-label="Messages and approvals" hidden></aside>
+  </div>
+</div>
 <script>
 const API_URL = "https://script.google.com/macros/s/AKfycbxYKwBy7ThediU5uqOPrOKW4cHX6aJg9KTKz3RTXLD_D-UA7DzZg0k6MUv6Db8C-2bICw/exec";
 const MAX_SECONDS = 120;
-const LABELS = { approve: "Approve", sendback: "Send back", resend: "Ask again", done: "Mark done", note: "Send note only" };
-const STATUS_CLASS = { "Waiting for approval": "waiting", "Approved": "approved", "Sent back": "back" };
+const LABELS = { approve: "Approve", sendback: "Send back", resend: "Ask again" };
+const MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.hash.slice(1));
-let openId = params.get("r");
+const phone = matchMedia("(max-width:760px)");
+let state = null;              // last answer from the server
+let openId = params.get("r");  // thread shown in the message panel, null shows the list
+let working = false;
+let boxes = [];                // message boxes on screen, checked before an automatic refresh
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -86,6 +113,8 @@ async function api(fn, data = {}) {
 
 // Runs one server call at a time, so a double tap can't send twice.
 async function busy(text, work) {
+  if (working) return;
+  working = true;
   const buttons = [...document.querySelectorAll("button:not(:disabled)")];
   buttons.forEach(b => b.disabled = true);
   say(text);
@@ -94,92 +123,189 @@ async function busy(text, work) {
   } catch (err) {
     say(err instanceof TypeError || err instanceof SyntaxError ? "Could not reach the server. Check your internet and try again." : err.message, true);
   } finally {
+    working = false;
     buttons.forEach(b => b.disabled = false);
   }
 }
 
 async function load() {
-  const { me, people, requests } = await api("home");
-  $("who").textContent = "Signed in as " + me;
-  $("new").hidden = false;
-  drawForm(me, people);
-  const mine = requests.filter(r => r.can.some(a => a !== "note"));
-  const rest = requests.filter(r => !mine.includes(r));
-  $("lists").replaceChildren(
-    el("h2", {}, "Needs you (" + mine.length + ")"),
-    ...(mine.length ? mine.map(drawRequest) : [el("p", { className: "meta" }, "Nothing is waiting for you.")]),
-    ...(rest.length ? [el("h2", {}, "Other requests"), ...rest.map(drawRequest)] : []),
-  );
+  state = await api("home");
+  draw();
   say("");
 }
 
-function drawForm(me, people) {
-  const pick = (id, list, chosen) => el("select", { id }, ...list.map(p => el("option", { value: p.name, selected: p.name === chosen }, p.name)));
-  const approver = pick("approver", people.filter(p => p.canApprove && p.name !== me));
-  const next = pick("next", people, me);
-  const box = composer("What needs approval?");
-  const send = el("button", { type: "button", className: "main" }, "Send for approval");
-  send.onclick = () => busy("Sending…", async () => {
-    finish(await api("create", { approver: approver.value, next: next.value, ...await box.read() }), "Sent for approval.");
-  });
-  $("form").replaceChildren(
-    box.node,
-    el("label", { htmlFor: "approver" }, "Who approves it?"), approver,
-    el("label", { htmlFor: "next" }, "Who does the next step after approval?"), next,
-    el("div", { className: "row" }, send),
-  );
-}
-
 async function finish(result, text) {
-  $("form").hidden = true;
   openId = result.id;
   await load();
   say(result.warning || text, Boolean(result.warning));
 }
 
-function drawRequest(r) {
-  const box = composer("Reply (type or record)");
-  const buttons = r.can.map(action => {
-    const button = el("button", { type: "button", className: action === "note" || action === "sendback" ? "" : "main" }, LABELS[action]);
-    button.onclick = () => busy("Sending…", async () => {
-      await finish(await api("act", { id: r.id, action, ...await box.read() }), "Saved.");
-    });
-    return button;
-  });
-  return el("details", { className: "card", open: r.id === openId },
-    el("summary", {},
-      el("span", { className: "status " + (STATUS_CLASS[r.status] || "") }, r.status),
-      el("span", { className: "task" }, r.task),
-      el("span", { className: "meta" }, r.id + " · " + r.by + " asked " + r.approver + " · next: " + r.next)),
-    el("div", { className: "inside" }, ...r.notes.map(n => drawNote(r, n)), box.node, el("div", { className: "row" }, ...buttons)));
+function showChat(open) {
+  $("chat").hidden = !open;
+  $("toggle").setAttribute("aria-expanded", open);
+  document.body.classList.toggle("chat-open", open);
 }
 
-function drawNote(r, n) {
-  const when = new Date(n.when).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-  const node = el("div", { className: "note" }, el("span", { className: "meta" }, n.who + " · " + n.action + " · " + when));
-  if (n.text) node.append(el("p", {}, n.text));
-  if (!n.audioId) return node;
-  const play = el("button", { type: "button" }, "▶ Play voice note");
-  play.onclick = () => busy("Loading voice note…", async () => {
-    const player = el("audio", { controls: true, src: "data:audio/wav;base64," + await api("audio", { id: r.id, audioId: n.audioId }) });
-    play.replaceWith(player);
-    say("");
-    player.play().catch(() => {}); // some phones need a second tap on the player
-  });
-  node.append(el("div", { className: "row" }, play),
-    el("p", {}, n.transcript ? "Transcript: " + n.transcript : "No transcript for this note."));
+// Ask before throwing away something typed or recorded.
+function canLeave() {
+  return !boxes.some(b => b.dirty()) || confirm("Leave without sending your message?");
+}
+
+function openThread(id) {
+  if (!canLeave()) return;
+  openId = id;
+  draw();
+  showChat(true);
+  if (phone.matches) scrollTo(0, 0);
+}
+
+function draw() {
+  boxes.forEach(b => b.stop());
+  boxes = [];
+  const waiting = state.threads.filter(t => t.yours).length;
+  $("who").textContent = state.me + (state.demo ? " · sample data" : "");
+  $("badge").textContent = waiting;
+  $("badge").hidden = !waiting;
+  $("toggle").setAttribute("aria-label", "Messages, " + waiting + " waiting for you");
+  drawMain(waiting);
+  drawChat();
+}
+
+function drawMain(waiting) {
+  const jobs = state.threads.filter(t => t.stage);
+  const tile = (name, number) => el("div", { className: "tile" }, name, el("b", {}, String(number)));
+  const form = jobForm();
+  const add = el("button", { type: "button", onclick: () => { form.hidden = !form.hidden; if (!form.hidden) form.querySelector("input").focus(); } }, "New job");
+  $("main").replaceChildren(
+    el("div", { className: "tiles" }, tile("Open jobs", jobs.length), tile("Waiting for you", waiting), tile("Late", jobs.filter(t => t.late).length)),
+    el("div", { className: "bar" }, el("h2", {}, "Jobs"), add),
+    form,
+    ...jobs.map(t => el("button", { type: "button", className: "job" + (t.id === openId ? " open" : ""), onclick: () => openThread(t.id) },
+      el("span", {}, t.id + " · " + t.title, el("span", { className: "soft" }, t.late ? "Waiting " + t.waited + " days · next: " + t.next : "Next: " + t.next)),
+      tag(t))),
+    ...(jobs.length ? [] : [el("p", { className: "soft" }, "No jobs yet. Click New job to add one.")]),
+  );
+}
+
+function tag(t) {
+  if (t.late) return el("span", { className: "tag late" }, "Late");
+  if (t.status) return el("span", { className: "tag wait" }, t.status === "Waiting for approval" ? t.stage + " approval" : t.stage + ": " + t.status.toLowerCase());
+  return el("span", { className: "tag" + (t.stage === "Service" ? " work" : "") }, t.stage);
+}
+
+function pick(name, chosen, people = state.people) {
+  return el("select", { ariaLabel: name }, ...people.map(p => el("option", { value: p.name, selected: p.name === chosen }, p.name)));
+}
+
+function field(title, control) {
+  return el("label", {}, title, control);
+}
+
+function button(text, doing, work, main) {
+  return el("button", { type: "button", className: main ? "main" : "", onclick: () => busy(doing, work) }, text);
+}
+
+function jobForm() {
+  const title = el("input", { maxLength: 80, placeholder: "RO plant, Chakan" });
+  const next = pick("Who starts it?", state.me);
+  const due = el("input", { type: "date" });
+  const box = composer("Details (type or record)");
+  const form = el("form", { hidden: true, onsubmit: e => e.preventDefault() },
+    field("Job name", title), field("Who starts it?", next), field("Finish by (optional)", due), box.node,
+    el("div", { className: "row" }, box.record, button("Add job", "Saving…", async () => {
+      await finish(await api("newJob", { title: title.value, next: next.value, due: due.value, ...await box.read() }), "Job added.");
+      showChat(true);
+    }, true)));
+  return form;
+}
+
+// Choosing an approver, used for a job and for a request without a job.
+function askForm(send, nextPerson) {
+  const approvers = state.people.filter(p => p.canApprove && p.name !== state.me);
+  if (!approvers.length) {
+    return [el("p", { className: "soft" }, "Nobody else can approve yet. In the Sheet's People tab, set Can approve to Yes for someone other than you.")];
+  }
+  const approver = pick("Who approves it?", null, approvers);
+  const next = pick("Who does the next step after approval?", nextPerson);
+  return [field("Who approves it?", approver), field("Who does the next step after approval?", next),
+    el("div", { className: "row" }, button("Send for approval", "Sending…", () => send({ approver: approver.value, next: next.value }), true))];
+}
+
+function drawChat() {
+  const t = state.threads.find(x => x.id === openId);
+  $("chat").replaceChildren(...(t ? drawThread(t) : drawList()));
+}
+
+function drawList() {
+  const row = t => el("button", { type: "button", className: "job", onclick: () => openThread(t.id) },
+    el("span", {}, t.title, el("span", { className: "soft" }, t.id + " · " + (t.status || t.stage))));
+  const mine = state.threads.filter(t => t.yours);
+  const rest = state.threads.filter(t => !t.yours && t.messages.length);
+  const box = composer("What needs approval? (type or record)");
+  return [
+    el("h2", {}, "Waiting for you"),
+    ...(mine.length ? mine.map(row) : [el("p", { className: "soft" }, "Nothing is waiting for you.")]),
+    ...(rest.length ? [el("details", {}, el("summary", {}, "Other messages (" + rest.length + ")"), ...rest.map(row))] : []),
+    el("details", {}, el("summary", {}, "New request without a job"), box.node, el("div", { className: "row" }, box.record),
+      ...askForm(async who => finish(await api("newRequest", { ...who, ...await box.read() }), "Sent for approval."), state.me)),
+  ];
+}
+
+function drawThread(t) {
+  const box = composer("Reply (type or record)");
+  const send = (action, extra = {}) => async () => finish(await api("act", { id: t.id, action, ...extra, ...await box.read() }), "Saved.");
+  const has = action => t.can.includes(action);
+  const buttons = Object.keys(LABELS).filter(has).map(a => button(LABELS[a], "Sending…", send(a), a !== "sendback"));
+  const moves = has("move") || (has("done") && t.gate);
+  const handover = moves && t.then !== "Closed" ? pick("Who does " + t.then + "?", state.me) : null;
+  if (has("done") || has("move")) {
+    const text = !moves ? "Mark done" : t.then === "Closed" ? "Finish and close job" : "Finish " + t.stage;
+    buttons.push(button(text, "Sending…", () => send(has("done") ? "done" : "move", handover ? { next: handover.value } : {})(), true));
+  }
+  const heading = t.stage ? t.id + " · " + (t.status === "Waiting for approval" ? t.stage + " approval" : t.stage) : t.id + " · " + t.status;
+  return [
+    el("button", { type: "button", className: "link", onclick: () => { if (canLeave()) { openId = null; draw(); } } }, "All messages"),
+    el("div", { className: "bar" }, el("h2", {}, heading)),
+    el("p", { className: "soft", style: "margin-bottom:12px" }, t.title + " · next: " + t.next),
+    ...t.messages.map(m => drawMessage(t, m)),
+    box.node,
+    ...(handover ? [field("Who does " + t.then + " next?", handover)] : []),
+    el("div", { className: "row" }, ...buttons, box.record, button("Send", "Sending…", send("note"))),
+    ...(has("ask") ? [el("details", { open: t.gate && t.yours }, el("summary", {}, "Ask for approval"),
+      el("p", { className: "soft" }, "Write or record the request in the box above, then choose who approves it."),
+      ...askForm(who => send("ask", who)(), t.next))] : []),
+  ];
+}
+
+function drawMessage(t, m) {
+  const when = new Date(m.when).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  if (!m.text && !m.audioId && !m.transcript) return el("p", { className: "event" }, m.who + " · " + m.action + " · " + when);
+  const node = el("div", { className: "msg" }, el("p", { className: "soft" }, m.who + " · " + m.action + " · " + when));
+  if (m.text) node.append(el("p", {}, m.text));
+  if (m.audioId) {
+    const play = button("▶ Play voice note", "Loading voice note…", async () => {
+      const player = el("audio", { controls: true, src: "data:audio/wav;base64," + await api("audio", { id: t.id, audioId: m.audioId }) });
+      play.replaceWith(player);
+      say("");
+      player.play().catch(() => {}); // some phones need a second tap on the player
+    });
+    play.style.marginTop = "8px";
+    node.append(play);
+  }
+  if (m.transcript) node.append(el("p", {}, "“" + m.transcript + "”"));
+  else if (m.audioId) node.append(el("p", { className: "soft" }, "No transcript for this note."));
   return node;
 }
 
-let boxes = 0;
 function composer(title) {
-  const id = "text" + ++boxes;
-  const text = el("textarea", { id, maxLength: 2000 });
-  const record = el("button", { type: "button" }, "● Record voice note");
+  const text = el("textarea", { maxLength: 2000 });
+  const record = el("button", { type: "button" });
   const preview = el("div");
   let wav = null, recorder = null, stopping = null;
 
-  const clear = () => { wav = null; preview.replaceChildren(); record.textContent = "● Record voice note"; };
+  const rest = () => { record.className = "icon"; record.innerHTML = MIC; record.ariaLabel = record.title = "Record voice note"; };
+  const clear = () => { wav = null; preview.replaceChildren(); };
+  rest();
 
   async function start() {
     let stream;
@@ -200,12 +326,11 @@ function composer(title) {
         clearInterval(timer);
         stream.getTracks().forEach(t => t.stop());
         recorder = null;
-        record.classList.remove("recording");
-        record.textContent = "● Record again";
+        rest();
         try {
           wav = await toWav(new Blob(parts));
-          const remove = el("button", { type: "button", onclick: clear }, "Remove voice note");
-          preview.replaceChildren(el("audio", { controls: true, src: wav }), el("div", { className: "row" }, remove));
+          const remove = el("button", { type: "button", className: "link", onclick: clear }, "Remove voice note");
+          preview.replaceChildren(el("audio", { controls: true, src: wav }), remove);
         } catch {
           clear();
           say("That recording didn't work. Please try again.", true);
@@ -214,14 +339,18 @@ function composer(title) {
       };
     });
     recorder.start();
-    record.classList.add("recording");
+    record.className = "recording";
+    record.ariaLabel = "Stop recording";
     show();
   }
   const stop = () => { if (recorder?.state === "recording") recorder.stop(); };
   record.onclick = () => recorder ? stop() : start();
 
-  return {
-    node: el("div", {}, el("label", { htmlFor: id }, title), text, el("div", { className: "row" }, record), preview),
+  const box = {
+    node: el("div", {}, field(title, text), preview),
+    record,
+    stop,
+    dirty: () => Boolean(text.value || wav || recorder),
     // sending while still recording stops the recording first and includes it
     async read() {
       stop();
@@ -229,6 +358,8 @@ function composer(title) {
       return { text: text.value, audio: wav ? wav.split(",")[1] : "" };
     },
   };
+  boxes.push(box);
+  return box;
 }
 
 // 16 kHz mono WAV plays on every phone and is accepted for transcripts.
@@ -257,11 +388,21 @@ async function toWav(blob) {
   });
 }
 
-$("refresh").onclick = () => busy("Loading…", load);
-$("new").onclick = () => { $("form").hidden = !$("form").hidden; if (!$("form").hidden) $("form").querySelector("textarea").focus(); };
+$("refresh").onclick = () => { if (canLeave()) busy("Loading…", load); };
+$("toggle").onclick = () => showChat($("chat").hidden);
+
+// Coming back to the page shows new messages, but never wipes something you were writing.
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && state && !boxes.some(b => b.dirty()) && ($("main").querySelector("form")?.hidden ?? true)) busy("Loading…", load);
+});
 
 if (!params.get("k")) say("Open this page from your private link in the email.", true);
-else busy("Loading…", load);
+else busy("Loading…", async () => {
+  await load();
+  if (!openId) openId = state.threads.find(t => t.yours)?.id || null;
+  draw();
+  showChat(!phone.matches || Boolean(params.get("r")));
+});
 </script>
 </body>
 </html>
